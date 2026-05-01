@@ -2,7 +2,6 @@ import { Controller, Post, Body, Get, UseGuards, Request } from '@nestjs/common'
 import { AuthService } from './auth.service';
 import { AuthGuard } from '@nestjs/passport';
 import { IsString, IsNotEmpty } from 'class-validator';
-import { UsersService } from '../users/users.service';
 
 export class RequestOtpDto {
   @IsNotEmpty()
@@ -20,16 +19,23 @@ export class VerifyOtpDto {
   otp: string;
 }
 
+export class GuestLoginDto {
+  @IsNotEmpty()
+  @IsString()
+  deviceId: string;
+}
+
 @Controller('auth')
 export class AuthController {
-  constructor(
-    private readonly authService: AuthService,
-    private readonly usersService: UsersService,
-  ) {}
+  constructor(private readonly authService: AuthService) {}
+
+  @Post('guest')
+  async guestLogin(@Body() body: GuestLoginDto) {
+    return this.authService.guestLogin(body.deviceId);
+  }
 
   @Post('request-otp')
   async requestOtp(@Body() body: RequestOtpDto) {
-    console.log('test');
     return this.authService.requestOtp(body.phone);
   }
 
@@ -41,6 +47,6 @@ export class AuthController {
   @UseGuards(AuthGuard('jwt'))
   @Get('me')
   async getProfile(@Request() req) {
-    return this.usersService.findById(req.user.userId);
+    return this.authService.getProfile(req.user.userId);
   }
 }

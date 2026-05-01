@@ -1,25 +1,38 @@
-import { Controller, Get, Patch, Body, UseGuards, Request } from '@nestjs/common';
+import {
+  Controller,
+  Patch,
+  Body,
+  UseGuards,
+  Request,
+  Get,
+} from '@nestjs/common';
+import { AuthGuard } from '@nestjs/passport';
 import { UsersService } from './users.service';
-import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import { IsOptional, IsString } from 'class-validator';
+import { IsOptional, IsString, IsUUID } from 'class-validator';
 
 export class UpdateProfileDto {
   @IsOptional()
   @IsString()
-  username?: string;
+  name?: string;
 
   @IsOptional()
-  @IsString()
-  address?: string;
+  // @IsUUID()
+  areaId?: string;
 }
 
 @Controller('users')
-@UseGuards(JwtAuthGuard)
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
+  @UseGuards(AuthGuard('jwt'))
+  @Get('me')
+  async getMe(@Request() req) {
+    return this.usersService.findById(req.user.userId);
+  }
+
+  @UseGuards(AuthGuard('jwt'))
   @Patch('profile')
-  async updateProfile(@Request() req, @Body() updateData: UpdateProfileDto) {
-    return this.usersService.updateProfile(req.user.id, updateData);
+  async updateProfile(@Request() req, @Body() dto: UpdateProfileDto) {
+    return this.usersService.updateProfile(req.user.userId, dto);
   }
 }

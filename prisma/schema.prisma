@@ -1,15 +1,144 @@
 // This is your Prisma schema file,
 // learn more about it in the docs: https://pris.ly/d/prisma-schema
 
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
-
 generator client {
-  provider = "prisma-client"
-  output   = "../generated/prisma"
+  provider = "prisma-client-js"
 }
 
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Enums
+// ─────────────────────────────────────────────────────────────
+
+enum UserRole {
+  customer
+  driver
+  admin
+}
+
+enum BatchStatus {
+  open
+  assigned
+  delivered
+}
+
+enum OrderStatus {
+  pending
+  confirmed
+  delivered
+}
+
+// ─────────────────────────────────────────────────────────────
+// Models
+// ─────────────────────────────────────────────────────────────
+
+model Area {
+  id          String          @id @default(uuid())
+  name        String
+  city        String
+  users       User[]
+  restaurants Restaurant[]
+  batches     DeliveryBatch[]
+  orders      Order[]
+  createdAt   DateTime        @default(now()) @map("created_at")
+
+  @@map("areas")
+}
+
+model User {
+  id         String   @id @default(uuid())
+  name       String?
+  phone      String?  @unique
+  address    String?
+  deviceId   String?  @unique @map("device_id")
+  isGuest    Boolean  @default(false) @map("is_guest")
+  areaId     String?  @map("area_id")
+  area       Area?    @relation(fields: [areaId], references: [id])
+  role       UserRole @default(customer)
+  isVerified Boolean  @default(false) @map("is_verified")
+  orders     Order[]
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  @@map("users")
+}
+
+model Restaurant {
+  id        String          @id @default(uuid())
+  name      String
+  areaId    String          @map("area_id")
+  area      Area            @relation(fields: [areaId], references: [id])
+  isActive  Boolean         @default(true) @map("is_active")
+  menuItems MenuItem[]
+  orders    Order[]
+  batches   DeliveryBatch[]
+  createdAt DateTime        @default(now()) @map("created_at")
+
+  @@map("restaurants")
+}
+
+model MenuItem {
+  id           String      @id @default(uuid())
+  restaurantId String      @map("restaurant_id")
+  restaurant   Restaurant  @relation(fields: [restaurantId], references: [id])
+  name         String
+  price        Decimal     @db.Decimal(10, 2)
+  isAvailable  Boolean     @default(true) @map("is_available")
+  orderItems   OrderItem[]
+  createdAt    DateTime    @default(now()) @map("created_at")
+
+  @@map("menu_items")
+}
+
+model DeliveryBatch {
+  id                String      @id @default(uuid())
+  restaurantId      String      @map("restaurant_id")
+  restaurant        Restaurant  @relation(fields: [restaurantId], references: [id])
+  areaId            String      @map("area_id")
+  area              Area        @relation(fields: [areaId], references: [id])
+  status            BatchStatus @default(open)
+  baseFee           Decimal     @default(10) @map("base_fee") @db.Decimal(10, 2)
+  discountedFee     Decimal     @default(5) @map("discounted_fee") @db.Decimal(10, 2)
+  maxDiscountOrders Int         @default(3) @map("max_discount_orders")
+  expiresAt         DateTime    @map("expires_at")
+  orders            Order[]
+  createdAt         DateTime    @default(now()) @map("created_at")
+
+  @@map("delivery_batches")
+}
+
+model Order {
+  id              String        @id @default(uuid())
+  userId          String        @map("user_id")
+  user            User          @relation(fields: [userId], references: [id])
+  restaurantId    String        @map("restaurant_id")
+  restaurant      Restaurant    @relation(fields: [restaurantId], references: [id])
+  batchId         String        @map("batch_id")
+  batch           DeliveryBatch @relation(fields: [batchId], references: [id])
+  areaId          String        @map("area_id")
+  area            Area          @relation(fields: [areaId], references: [id])
+  orderPosition   Int           @map("order_position")
+  deliveryFeePaid Decimal       @map("delivery_fee_paid") @db.Decimal(10, 2)
+  status          OrderStatus   @default(pending)
+  orderItems      OrderItem[]
+  createdAt       DateTime      @default(now()) @map("created_at")
+  updatedAt       DateTime      @updatedAt @map("updated_at")
+
+  @@map("orders")
+}
+
+model OrderItem {
+  id         String   @id @default(uuid())
+  orderId    String   @map("order_id")
+  order      Order    @relation(fields: [orderId], references: [id])
+  menuItemId String   @map("menu_item_id")
+  menuItem   MenuItem @relation(fields: [menuItemId], references: [id])
+  quantity   Int
+  price      Decimal  @db.Decimal(10, 2)
+
+  @@map("order_items")
 }

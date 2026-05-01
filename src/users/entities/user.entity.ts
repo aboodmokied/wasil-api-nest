@@ -1,9 +1,14 @@
+import { UserRole } from '@prisma/client';
+
 export class User {
   id: string;
-  phone: string;
-  username?: string;
+  name?: string;
+  phone?: string;
   address?: string;
-  isVerified: boolean;
+  deviceId?: string;
+  isGuest: boolean;
+  areaId?: string;
+  role: UserRole;
   createdAt: Date;
   updatedAt: Date;
 }

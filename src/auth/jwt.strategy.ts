@@ -13,6 +13,11 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   }
 
   async validate(payload: any) {
-    return { userId: payload.sub, phone: payload.phone };
+    return { 
+      userId: payload.sub, 
+      phone: payload.phone, 
+      deviceId: payload.deviceId,
+      isGuest: payload.isGuest 
+    };
   }
 }

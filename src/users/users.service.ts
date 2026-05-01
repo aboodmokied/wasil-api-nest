@@ -1,44 +1,53 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { User } from './entities/user.entity';
-import { randomUUID } from 'crypto';
+import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
 export class UsersService {
-  private users: User[] = [];
+  constructor(private prisma: PrismaService) {}
 
-  async findByPhone(phone: string): Promise<User | undefined> {
-    return this.users.find((u) => u.phone === phone);
+  async findByPhone(phone: string) {
+    return this.prisma.user.findUnique({
+      where: { phone },
+      include: { area: true },
+    });
   }
 
-  async findById(id: string): Promise<User | undefined> {
-    return this.users.find((u) => u.id === id);
+  async findByDeviceId(deviceId: string) {
+    return this.prisma.user.findUnique({
+      where: { deviceId },
+      include: { area: true },
+    });
   }
 
-  async create(data: { phone: string }): Promise<User> {
-    const newUser: User = {
-      id: randomUUID(),
-      phone: data.phone,
-      isVerified: true,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    };
-    this.users.push(newUser);
-    return newUser;
+  async findById(id: string) {
+    return this.prisma.user.findUnique({
+      where: { id },
+      include: { area: true },
+    });
   }
 
-  async updateProfile(id: string, updateData: { username?: string; address?: string }): Promise<User> {
-    const userIndex = this.users.findIndex((u) => u.id === id);
-    if (userIndex === -1) {
-      throw new NotFoundException('User not found');
-    }
+  async create(data: { phone?: string; deviceId?: string; isGuest?: boolean }) {
+    return this.prisma.user.create({
+      data: {
+        phone: data.phone,
+        deviceId: data.deviceId,
+        isGuest: data.isGuest ?? false,
+      },
+      include: { area: true },
+    });
+  }
 
-    const updatedUser = {
-      ...this.users[userIndex],
-      ...updateData,
-      updatedAt: new Date(),
-    };
+  async updateProfile(
+    id: string,
+    data: { name?: string; phone?: string; address?: string; areaId?: string; isGuest?: boolean },
+  ) {
+    const user = await this.prisma.user.findUnique({ where: { id } });
+    if (!user) throw new NotFoundException('User not found');
 
-    this.users[userIndex] = updatedUser;
-    return updatedUser;
+    return this.prisma.user.update({
+      where: { id },
+      data,
+      include: { area: true },
+    });
   }
 }

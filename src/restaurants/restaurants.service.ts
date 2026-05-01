@@ -1,0 +1,31 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+
+@Injectable()
+export class RestaurantsService {
+  constructor(private prisma: PrismaService) {}
+
+  async findByArea(areaId: string) {
+    return this.prisma.restaurant.findMany({
+      where: { areaId, isActive: true },
+      orderBy: { name: 'asc' },
+    });
+  }
+
+  async findById(id: string) {
+    const restaurant = await this.prisma.restaurant.findUnique({
+      where: { id },
+      include: { area: true },
+    });
+    if (!restaurant) throw new NotFoundException('Restaurant not found');
+    return restaurant;
+  }
+
+  async getMenu(restaurantId: string) {
+    await this.findById(restaurantId); // validates existence
+    return this.prisma.menuItem.findMany({
+      where: { restaurantId, isAvailable: true },
+      orderBy: { name: 'asc' },
+    });
+  }
+}
