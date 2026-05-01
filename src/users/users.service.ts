@@ -42,6 +42,11 @@ export class UsersService {
     data: { name?: string; phone?: string; address?: string; areaId?: string; isGuest?: boolean },
   ) {
     const user = await this.prisma.user.findUnique({ where: { id } });
+    console.log({
+      id,
+      data,
+      user
+    });
     if (!user) throw new NotFoundException('User not found');
 
     return this.prisma.user.update({

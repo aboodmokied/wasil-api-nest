@@ -36,14 +36,26 @@ enum OrderStatus {
 // Models
 // ─────────────────────────────────────────────────────────────
 
+model City {
+  id        String   @id @default(uuid())
+  name      String
+  areas     Area[]
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("cities")
+}
+
 model Area {
   id          String          @id @default(uuid())
   name        String
-  city        String
+  cityId      String          @map("city_id")
+  city        City            @relation(fields: [cityId], references: [id])
   users       User[]
   restaurants Restaurant[]
   batches     DeliveryBatch[]
   orders      Order[]
+  fromRates   DeliveryRate[]  @relation("FromArea")
+  toRates     DeliveryRate[]  @relation("ToArea")
   createdAt   DateTime        @default(now()) @map("created_at")
 
   @@map("areas")
@@ -141,4 +153,17 @@ model OrderItem {
   price      Decimal  @db.Decimal(10, 2)
 
   @@map("order_items")
+}
+
+model DeliveryRate {
+  id         String   @id @default(uuid())
+  fromAreaId String   @map("from_area_id")
+  toAreaId   String   @map("to_area_id")
+  price      Float
+
+  fromArea   Area     @relation("FromArea", fields: [fromAreaId], references: [id])
+  toArea     Area     @relation("ToArea", fields: [toAreaId], references: [id])
+
+  @@unique([fromAreaId, toAreaId])
+  @@map("delivery_rates")
 }

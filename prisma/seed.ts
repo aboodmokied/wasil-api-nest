@@ -5,131 +5,131 @@ const prisma = new PrismaClient();
 async function main() {
   console.log('🌱 Seeding database...');
 
+  // ── Cities ─────────────────────────────────────────────────────────
+  const riyadh = await prisma.city.upsert({
+    where: { id: 'riyadh-id' },
+    update: {},
+    create: { id: 'riyadh-id', name: 'الرياض' },
+  });
+
+  const jeddah = await prisma.city.upsert({
+    where: { id: 'jeddah-id' },
+    update: {},
+    create: { id: 'jeddah-id', name: 'جدة' },
+  });
+
+  console.log('✅ Created cities');
+
   // ── Areas ──────────────────────────────────────────────────────────
   const areas = await Promise.all([
+    // Riyadh Areas
     prisma.area.upsert({
-      where: { id: '1a2b3c4d-5e6f-7a8b-9c0d-1e2f3a4b5c6d' },
+      where: { id: 'area-r-1' },
       update: {},
-      create: { id: '1a2b3c4d-5e6f-7a8b-9c0d-1e2f3a4b5c6d', name: 'شمال الرياض', city: 'الرياض' },
+      create: { id: 'area-r-1', name: 'شمال الرياض', cityId: riyadh.id },
     }),
     prisma.area.upsert({
-      where: { id: '2b3c4d5e-6f7a-8b9c-0d1e-2f3a4b5c6d7e' },
+      where: { id: 'area-r-2' },
       update: {},
-      create: { id: '2b3c4d5e-6f7a-8b9c-0d1e-2f3a4b5c6d7e', name: 'جنوب الرياض', city: 'الرياض' },
+      create: { id: 'area-r-2', name: 'جنوب الرياض', cityId: riyadh.id },
     }),
     prisma.area.upsert({
-      where: { id: '3c4d5e6f-7a8b-9c0d-1e2f-3a4b5c6d7e8f' },
+      where: { id: 'area-r-3' },
       update: {},
-      create: { id: '3c4d5e6f-7a8b-9c0d-1e2f-3a4b5c6d7e8f', name: 'شرق الرياض', city: 'الرياض' },
+      create: { id: 'area-r-3', name: 'شرق الرياض', cityId: riyadh.id },
+    }),
+    // Jeddah Areas
+    prisma.area.upsert({
+      where: { id: 'area-j-1' },
+      update: {},
+      create: { id: 'area-j-1', name: 'شمال جدة', cityId: jeddah.id },
     }),
     prisma.area.upsert({
-      where: { id: '4d5e6f7a-8b9c-0d1e-2f3a-4b5c6d7e8f9a' },
+      where: { id: 'area-j-2' },
       update: {},
-      create: { id: '4d5e6f7a-8b9c-0d1e-2f3a-4b5c6d7e8f9a', name: 'غرب الرياض', city: 'الرياض' },
+      create: { id: 'area-j-2', name: 'وسط جدة', cityId: jeddah.id },
     }),
     prisma.area.upsert({
-      where: { id: '5e6f7a8b-9c0d-1e2f-3a4b-5c6d7e8f9a0b' },
+      where: { id: 'area-j-3' },
       update: {},
-      create: { id: '5e6f7a8b-9c0d-1e2f-3a4b-5c6d7e8f9a0b', name: 'شمال جدة', city: 'جدة' },
-    }),
-    prisma.area.upsert({
-      where: { id: '6f7a8b9c-0d1e-2f3a-4b5c-6d7e8f9a0b1c' },
-      update: {},
-      create: { id: '6f7a8b9c-0d1e-2f3a-4b5c-6d7e8f9a0b1c', name: 'جنوب جدة', city: 'جدة' },
+      create: { id: 'area-j-3', name: 'جنوب جدة', cityId: jeddah.id },
     }),
   ]);
 
+  const [r1, r2, r3, j1, j2, j3] = areas;
   console.log(`✅ Created ${areas.length} areas`);
 
+  // ── Delivery Rates ──────────────────────────────────────────────────
+  const rates = [
+    // Riyadh Intra-city
+    { from: r1.id, to: r2.id, price: 15 },
+    { from: r1.id, to: r3.id, price: 18 },
+    { from: r2.id, to: r3.id, price: 15 },
+    
+    // Jeddah Intra-city
+    { from: j1.id, to: j2.id, price: 12 },
+    { from: j1.id, to: j3.id, price: 20 },
+    
+    // Inter-city (Riyadh <-> Jeddah)
+    { from: r1.id, to: j1.id, price: 50 },
+    { from: r2.id, to: j2.id, price: 55 },
+  ];
+
+  for (const rate of rates) {
+    await prisma.deliveryRate.upsert({
+      where: { fromAreaId_toAreaId: { fromAreaId: rate.from, toAreaId: rate.to } },
+      update: { price: rate.price },
+      create: { fromAreaId: rate.from, toAreaId: rate.to, price: rate.price },
+    });
+    await prisma.deliveryRate.upsert({
+      where: { fromAreaId_toAreaId: { fromAreaId: rate.to, toAreaId: rate.from } },
+      update: { price: rate.price },
+      create: { fromAreaId: rate.to, toAreaId: rate.from, price: rate.price },
+    });
+  }
+
+  console.log('✅ Created delivery rates');
+
   // ── Restaurants ───────────────────────────────────────────────────
-  const r1 = await prisma.restaurant.upsert({
-    where: { id: '11111111-1111-1111-1111-111111111111' },
-    update: {},
-    create: {
-      id: '11111111-1111-1111-1111-111111111111',
-      name: 'بيت الشاورما',
-      areaId: '1a2b3c4d-5e6f-7a8b-9c0d-1e2f3a4b5c6d',
-      isActive: true,
-    },
-  });
-
-  const r2 = await prisma.restaurant.upsert({
-    where: { id: '22222222-2222-2222-2222-222222222222' },
-    update: {},
-    create: {
-      id: '22222222-2222-2222-2222-222222222222',
-      name: 'قصر البرغر',
-      areaId: '1a2b3c4d-5e6f-7a8b-9c0d-1e2f3a4b5c6d',
-      isActive: true,
-    },
-  });
-
-  const r3 = await prisma.restaurant.upsert({
-    where: { id: '33333333-3333-3333-3333-333333333333' },
-    update: {},
-    create: {
-      id: '33333333-3333-3333-3333-333333333333',
-      name: 'مطعم ملك المندي',
-      areaId: '2b3c4d5e-6f7a-8b9c-0d1e-2f3a4b5c6d7e',
-      isActive: true,
-    },
-  });
-
-  const r4 = await prisma.restaurant.upsert({
-    where: { id: '44444444-4444-4444-4444-444444444444' },
-    update: {},
-    create: {
-      id: '44444444-4444-4444-4444-444444444444',
-      name: 'ركن البيتزا',
-      areaId: '3c4d5e6f-7a8b-9c0d-1e2f-3a4b5c6d7e8f',
-      isActive: true,
-    },
-  });
-
-  const r5 = await prisma.restaurant.upsert({
-    where: { id: '55555555-5555-5555-5555-555555555555' },
-    update: {},
-    create: {
-      id: '55555555-5555-5555-5555-555555555555',
-      name: 'بيت الكبسة',
-      areaId: '5e6f7a8b-9c0d-1e2f-3a4b-5c6d7e8f9a0b',
-      isActive: true,
-    },
-  });
+  const restaurants = await Promise.all([
+    prisma.restaurant.upsert({
+      where: { id: 'rest-1' },
+      update: {},
+      create: { id: 'rest-1', name: 'بيت الشاورما', areaId: r1.id },
+    }),
+    prisma.restaurant.upsert({
+      where: { id: 'rest-2' },
+      update: {},
+      create: { id: 'rest-2', name: 'قصر البرغر', areaId: r1.id },
+    }),
+    prisma.restaurant.upsert({
+      where: { id: 'rest-3' },
+      update: {},
+      create: { id: 'rest-3', name: 'مطعم ملك المندي', areaId: r2.id },
+    }),
+    prisma.restaurant.upsert({
+      where: { id: 'rest-4' },
+      update: {},
+      create: { id: 'rest-4', name: 'ركن البيتزا', areaId: r3.id },
+    }),
+    prisma.restaurant.upsert({
+      where: { id: 'rest-5' },
+      update: {},
+      create: { id: 'rest-5', name: 'بيت الكبسة', areaId: j1.id },
+    }),
+  ]);
 
   console.log('✅ Created restaurants');
 
   // ── Menu Items ─────────────────────────────────────────────────────
   const menuItems = [
-    // بيت الشاورما
-    { id: '11111111-0000-0000-0000-000000000001', restaurantId: r1.id, name: 'شاورما دجاج', price: 18 },
-    { id: '11111111-0000-0000-0000-000000000002', restaurantId: r1.id, name: 'شاورما لحم', price: 22 },
-    { id: '11111111-0000-0000-0000-000000000003', restaurantId: r1.id, name: 'حمص بالزيت', price: 8 },
-    { id: '11111111-0000-0000-0000-000000000004', restaurantId: r1.id, name: 'عصير ليمون بالنعناع', price: 10 },
-
-    // قصر البرغر
-    { id: '22222222-0000-0000-0000-000000000001', restaurantId: r2.id, name: 'برغر كلاسيك', price: 25 },
-    { id: '22222222-0000-0000-0000-000000000002', restaurantId: r2.id, name: 'برغر دبل تشيز', price: 32 },
-    { id: '22222222-0000-0000-0000-000000000003', restaurantId: r2.id, name: 'بطاطس مقلية', price: 12 },
-    { id: '22222222-0000-0000-0000-000000000004', restaurantId: r2.id, name: 'كولا', price: 7 },
-
-    // مطعم ملك المندي
-    { id: '33333333-0000-0000-0000-000000000001',  restaurantId: r3.id, name: 'مندي دجاج', price: 45 },
-    { id: '33333333-0000-0000-0000-000000000002', restaurantId: r3.id, name: 'مندي لحم', price: 65 },
-    { id: '33333333-0000-0000-0000-000000000003', restaurantId: r3.id, name: 'رز بخاري', price: 20 },
-    { id: '33333333-0000-0000-0000-000000000004', restaurantId: r3.id, name: 'شوربة عدس', price: 10 },
-
-    // ركن البيتزا
-    { id: '44444444-0000-0000-0000-000000000001', restaurantId: r4.id, name: 'بيتزا مارغريتا', price: 35 },
-    { id: '44444444-0000-0000-0000-000000000002', restaurantId: r4.id, name: 'بيتزا دجاج', price: 40 },
-    { id: '44444444-0000-0000-0000-000000000003', restaurantId: r4.id, name: 'بيتزا خضار', price: 30 },
-    { id: '44444444-0000-0000-0000-000000000004', restaurantId: r4.id, name: 'فطائر بالجبن', price: 15 },
-
-    // بيت الكبسة
-    { id: '55555555-0000-0000-0000-000000000001', restaurantId: r5.id, name: 'كبسة دجاج', price: 40 },
-    { id: '55555555-0000-0000-0000-000000000002', restaurantId: r5.id, name: 'كبسة لحم', price: 60 },
-    { id: '55555555-0000-0000-0000-000000000003', restaurantId: r5.id, name: 'سلطة خضراء', price: 12 },
-    { id: '55555555-0000-0000-0000-000000000004', restaurantId: r5.id, name: 'عصير تمر هندي', price: 8 },
+    { id: 'item-1', restaurantId: 'rest-1', name: 'شاورما دجاج', price: 18 },
+    { id: 'item-2', restaurantId: 'rest-1', name: 'شاورما لحم', price: 22 },
+    { id: 'item-3', restaurantId: 'rest-2', name: 'برغر كلاسيك', price: 25 },
+    { id: 'item-4', restaurantId: 'rest-2', name: 'بطاطس مقلية', price: 12 },
+    { id: 'item-5', restaurantId: 'rest-3', name: 'مندي دجاج', price: 45 },
+    { id: 'item-6', restaurantId: 'rest-4', name: 'بيتزا مارغريتا', price: 35 },
+    { id: 'item-7', restaurantId: 'rest-5', name: 'كبسة دجاج', price: 40 },
   ];
 
   for (const item of menuItems) {
@@ -140,7 +140,7 @@ async function main() {
     });
   }
 
-  console.log(`✅ Created ${menuItems.length} menu items`);
+  console.log('✅ Created menu items');
 
   // ── Users ──────────────────────────────────────────────────────────
   await prisma.user.upsert({
@@ -151,7 +151,7 @@ async function main() {
       name: 'أحمد الخطيب',
       phone: '0501234567',
       address: 'حي النزهة، شارع الثلاثين',
-      areaId: '1a2b3c4d-5e6f-7a8b-9c0d-1e2f3a4b5c6d',
+      areaId: r1.id,
       isGuest: false,
       role: 'customer',
     },

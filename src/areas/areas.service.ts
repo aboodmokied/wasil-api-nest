@@ -6,8 +6,13 @@ export class AreasService {
   constructor(private prisma: PrismaService) {}
 
   async findAll() {
-    return this.prisma.area.findMany({
-      orderBy: [{ city: 'asc' }, { name: 'asc' }],
+    return this.prisma.city.findMany({
+      include: {
+        areas: {
+          orderBy: { name: 'asc' }
+        }
+      },
+      orderBy: { name: 'asc' },
     });
   }
 
