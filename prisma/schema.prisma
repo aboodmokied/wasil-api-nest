@@ -27,9 +27,11 @@ enum BatchStatus {
 }
 
 enum OrderStatus {
-  pending
-  confirmed
-  delivered
+  pending_payment // تم الإرسال، بانتظار الدفع
+  // payment_submitted  // المستخدم أرسل الإثبات (مستقبلاً)
+  confirmed // الأدمن أكّد الدفع، قيد التنفيذ
+  out_for_delivery // خرج للتوصيل
+  delivered // تم التسليم
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -124,21 +126,21 @@ model DeliveryBatch {
 }
 
 model Order {
-  id              String        @id @default(uuid())
-  userId          String        @map("user_id")
-  user            User          @relation(fields: [userId], references: [id])
-  restaurantId    String        @map("restaurant_id")
-  restaurant      Restaurant    @relation(fields: [restaurantId], references: [id])
-  batchId         String        @map("batch_id")
-  batch           DeliveryBatch @relation(fields: [batchId], references: [id])
-  areaId          String        @map("area_id")
-  area            Area          @relation(fields: [areaId], references: [id])
-  orderPosition   Int           @map("order_position")
-  deliveryFeePaid Decimal       @map("delivery_fee_paid") @db.Decimal(10, 2)
-  status          OrderStatus   @default(pending)
+  id              String         @id @default(uuid())
+  userId          String         @map("user_id")
+  user            User           @relation(fields: [userId], references: [id])
+  restaurantId    String?        @map("restaurant_id")
+  restaurant      Restaurant?    @relation(fields: [restaurantId], references: [id])
+  batchId         String?        @map("batch_id")
+  batch           DeliveryBatch? @relation(fields: [batchId], references: [id])
+  areaId          String         @map("area_id")
+  area            Area           @relation(fields: [areaId], references: [id])
+  orderPosition   Int            @map("order_position")
+  deliveryFeePaid Decimal        @map("delivery_fee_paid") @db.Decimal(10, 2)
+  status          OrderStatus    @default(pending_payment)
   orderItems      OrderItem[]
-  createdAt       DateTime      @default(now()) @map("created_at")
-  updatedAt       DateTime      @updatedAt @map("updated_at")
+  createdAt       DateTime       @default(now()) @map("created_at")
+  updatedAt       DateTime       @updatedAt @map("updated_at")
 
   @@map("orders")
 }
@@ -156,13 +158,13 @@ model OrderItem {
 }
 
 model DeliveryRate {
-  id         String   @id @default(uuid())
-  fromAreaId String   @map("from_area_id")
-  toAreaId   String   @map("to_area_id")
+  id         String @id @default(uuid())
+  fromAreaId String @map("from_area_id")
+  toAreaId   String @map("to_area_id")
   price      Float
 
-  fromArea   Area     @relation("FromArea", fields: [fromAreaId], references: [id])
-  toArea     Area     @relation("ToArea", fields: [toAreaId], references: [id])
+  fromArea Area @relation("FromArea", fields: [fromAreaId], references: [id])
+  toArea   Area @relation("ToArea", fields: [toAreaId], references: [id])
 
   @@unique([fromAreaId, toAreaId])
   @@map("delivery_rates")

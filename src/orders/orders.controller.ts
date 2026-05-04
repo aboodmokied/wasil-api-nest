@@ -1,7 +1,8 @@
-import { Controller, Post, Get, Body, UseGuards, Request } from '@nestjs/common';
+import { Controller, Post, Get, Body, UseGuards, Request, Patch, Param, Query, ForbiddenException } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { OrdersService } from './orders.service';
-import { CreateOrderDto } from './dto/create-order.dto';
+import { CreateBatchOrderDto, CreateOrderDto } from './dto/create-order.dto';
+import { OrderStatus } from '@prisma/client';
 
 @Controller('orders')
 export class OrdersController {
@@ -14,8 +15,54 @@ export class OrdersController {
   }
 
   @UseGuards(AuthGuard('jwt'))
+  @Post('calculate-pricing')
+  async calculatePricing(@Body() dto: CreateOrderDto) {
+    return this.ordersService.calculateOrderPricing(dto);
+  }
+
+  @UseGuards(AuthGuard('jwt'))
   @Get('my')
   async getMyOrders(@Request() req) {
     return this.ordersService.getMyOrders(req.user.userId);
   }
+
+
+
+
+
+@UseGuards(AuthGuard('jwt'))
+@Patch(':id/status')
+  async updateStatus(
+    @Param('id') id: string,
+    @Body() body: { status: OrderStatus }
+  ) {
+    return this.ordersService.updateOrderStatus(id, body.status);
+}
+
+@UseGuards(AuthGuard('jwt'))
+@Get('admin/financial-report')
+async financialReport(@Query('from') from: string, @Query('to') to: string) {
+  return this.ordersService.getFinancialReport(new Date(from), new Date(to));
+}
+
+
+  @UseGuards(AuthGuard('jwt'))
+  @Patch(':id/verify-payment')
+    async verifyPayment(
+      @Param('id') id: string,
+      @Request() req,
+    ) {
+      if (req.user.role !== 'admin') {
+        throw new ForbiddenException('Only admins can verify payments');
+      }
+      return this.ordersService.verifyPayment(id, req.user.userId);
+  }
+
+
+
+  @UseGuards(AuthGuard('jwt'))
+@Post('batch')
+async createBatchOrder(@Request() req, @Body() dto: CreateBatchOrderDto) {
+  return this.ordersService.createBatchOrder(req.user.userId, dto);
+}
 }

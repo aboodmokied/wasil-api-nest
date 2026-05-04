@@ -4,6 +4,7 @@ import {
   IsNotEmpty,
   IsNumber,
   IsPositive,
+  IsString,
   IsUUID,
   Min,
   ValidateNested,
@@ -24,9 +25,10 @@ export class OrderItemDto {
 }
 
 export class CreateOrderDto {
-  // @IsUUID()
-  @IsNotEmpty()
-  restaurantId: string;
+  @IsArray()
+  @IsString({ each: true })
+  @IsNotEmpty({ each: true })
+  restaurantIds: string[];
 
   // @IsUUID()
   @IsNotEmpty()
@@ -36,4 +38,32 @@ export class CreateOrderDto {
   @ValidateNested({ each: true })
   @Type(() => OrderItemDto)
   items: OrderItemDto[];
+}
+
+
+
+export class BatchOrderItemDto {
+  @IsNotEmpty()
+  menuItemId: string;
+
+  @IsNumber()
+  @Min(1)
+  quantity: number;
+
+  @IsNumber()
+  @IsPositive()
+  price: number;
+}
+
+export class CreateBatchOrderDto {
+  @IsNotEmpty()
+  batchId: string;
+
+  @IsNotEmpty()
+  areaId: string;
+
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => BatchOrderItemDto)
+  items: BatchOrderItemDto[];
 }

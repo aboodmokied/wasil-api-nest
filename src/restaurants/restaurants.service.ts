@@ -5,11 +5,21 @@ import { PrismaService } from '../prisma/prisma.service';
 export class RestaurantsService {
   constructor(private prisma: PrismaService) {}
 
-  async findByArea(areaId?: string) {
+  async findAll(filters: { areaId?: string; search?: string }) {
+    const { areaId, search } = filters;
     const where: any = { isActive: true };
+    
     if (areaId) {
       where.areaId = areaId;
     }
+    
+    if (search) {
+      where.name = {
+        contains: search,
+        mode: 'insensitive',
+      };
+    }
+
     return this.prisma.restaurant.findMany({
       where,
       include: { area: true },

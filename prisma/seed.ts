@@ -169,6 +169,43 @@ async function main() {
   });
 
   console.log('✅ Created dummy users');
+
+  // ── Delivery Batches ────────────────────────────────────────────────
+  const now = new Date();
+  const expireIn30Mins = new Date(now.getTime() + 30 * 60000);
+  
+  await prisma.deliveryBatch.upsert({
+    where: { id: 'batch-1' },
+    update: { expiresAt: expireIn30Mins },
+    create: {
+      id: 'batch-1',
+      restaurantId: 'rest-1',
+      areaId: r1.id,
+      status: 'open',
+      baseFee: 15,
+      discountedFee: 5,
+      maxDiscountOrders: 5,
+      expiresAt: expireIn30Mins,
+    },
+  });
+
+  await prisma.deliveryBatch.upsert({
+    where: { id: 'batch-2' },
+    update: { expiresAt: expireIn30Mins },
+    create: {
+      id: 'batch-2',
+      restaurantId: 'rest-3',
+      areaId: r2.id,
+      status: 'open',
+      baseFee: 15,
+      discountedFee: 8,
+      maxDiscountOrders: 3,
+      expiresAt: expireIn30Mins,
+    },
+  });
+
+  console.log('✅ Created dummy delivery batches');
+
   console.log('🎉 Seed complete!');
 }
 

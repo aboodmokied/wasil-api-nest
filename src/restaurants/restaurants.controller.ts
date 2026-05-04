@@ -6,8 +6,8 @@ export class RestaurantsController {
   constructor(private readonly restaurantsService: RestaurantsService) {}
 
   @Get()
-  async findAll(@Query('area_id') areaId: string) {
-    return this.restaurantsService.findByArea(areaId);
+  async findAll(@Query('area_id') areaId?: string, @Query('search') search?: string) {
+    return this.restaurantsService.findAll({ areaId, search });
   }
 
   @Get(':id')
