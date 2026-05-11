@@ -123,19 +123,38 @@ async function main() {
 
   // ── Menu Items ─────────────────────────────────────────────────────
   const menuItems = [
-    { id: 'item-1', restaurantId: 'rest-1', name: 'شاورما دجاج', price: 18 },
-    { id: 'item-2', restaurantId: 'rest-1', name: 'شاورما لحم', price: 22 },
-    { id: 'item-3', restaurantId: 'rest-2', name: 'برغر كلاسيك', price: 25 },
-    { id: 'item-4', restaurantId: 'rest-2', name: 'بطاطس مقلية', price: 12 },
-    { id: 'item-5', restaurantId: 'rest-3', name: 'مندي دجاج', price: 45 },
-    { id: 'item-6', restaurantId: 'rest-4', name: 'بيتزا مارغريتا', price: 35 },
-    { id: 'item-7', restaurantId: 'rest-5', name: 'كبسة دجاج', price: 40 },
+    // rest-1: بيت الشاورما
+    { id: 'item-1', restaurantId: 'rest-1', name: 'شاورما دجاج (صغير)', price: 7, category: 'ساندوتش', sortOrder: 1 },
+    { id: 'item-2', restaurantId: 'rest-1', name: 'شاورما لحم (صغير)', price: 9, category: 'ساندوتش', sortOrder: 2 },
+    { id: 'item-10', restaurantId: 'rest-1', name: 'وجبة شاورما دجاج عربية', price: 22, category: 'وجبات', sortOrder: 1 },
+    { id: 'item-11', restaurantId: 'rest-1', name: 'وجبة شاورما لحم عربية', price: 26, category: 'وجبات', sortOrder: 2 },
+    { id: 'item-12', restaurantId: 'rest-1', name: 'صحن شاورما مشكل', price: 35, category: 'وجبات', sortOrder: 3 },
+    { id: 'item-4', restaurantId: 'rest-1', name: 'بطاطس مقلية', price: 8, category: 'جانبي', sortOrder: 1 },
+    { id: 'item-13', restaurantId: 'rest-1', name: 'كبة دجاج (4 قطع)', price: 12, category: 'جانبي', sortOrder: 2 },
+    { id: 'item-14', restaurantId: 'rest-1', name: 'بيبسي', price: 5, category: 'مشروبات', sortOrder: 1 },
+    { id: 'item-15', restaurantId: 'rest-1', name: 'عصير برتقال طازج', price: 12, category: 'مشروبات', sortOrder: 2 },
+
+    // rest-2: قصر البرغر
+    { id: 'item-3', restaurantId: 'rest-2', name: 'برغر كلاسيك', price: 25, category: 'برغر', sortOrder: 1 },
+    { id: 'item-20', restaurantId: 'rest-2', name: 'تشيز برغر', price: 28, category: 'برغر', sortOrder: 2 },
+    { id: 'item-21', restaurantId: 'rest-2', name: 'برغر دجاج مشوي', price: 24, category: 'برغر', sortOrder: 3 },
+    { id: 'item-22', restaurantId: 'rest-2', name: 'حلقات بصل', price: 10, category: 'جانبي', sortOrder: 1 },
+    { id: 'item-23', restaurantId: 'rest-2', name: 'أصابع موزاريلا', price: 15, category: 'جانبي', sortOrder: 2 },
+
+    // Others
+    { id: 'item-5', restaurantId: 'rest-3', name: 'مندي دجاج', price: 45, category: 'أطباق رئيسية', sortOrder: 1 },
+    { id: 'item-6', restaurantId: 'rest-4', name: 'بيتزا مارغريتا', price: 35, category: 'بيتزا', sortOrder: 1 },
+    { id: 'item-7', restaurantId: 'rest-5', name: 'كبسة دجاج', price: 40, category: 'أطباق رئيسية', sortOrder: 1 },
   ];
 
   for (const item of menuItems) {
     await prisma.menuItem.upsert({
       where: { id: item.id },
-      update: {},
+      update: {
+        category: item.category,
+        sortOrder: item.sortOrder,
+        price: item.price,
+      },
       create: { ...item, isAvailable: true },
     });
   }

@@ -1,9 +1,13 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { DeliveryTermsService } from '../delivery-terms/delivery-terms.service';
 
 @Injectable()
 export class RestaurantsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private deliveryTermsService: DeliveryTermsService
+  ) {}
 
   async findAll(filters: { areaId?: string; search?: string }) {
     const { areaId, search } = filters;
@@ -20,10 +24,83 @@ export class RestaurantsService {
       };
     }
 
-    return this.prisma.restaurant.findMany({
+    const restaurants = await this.prisma.restaurant.findMany({
       where,
-      include: { area: true },
+      include: { 
+        area: true,
+        _count: {
+          select: { menuItems: { where: { isAvailable: true } } }
+        }
+      },
       orderBy: { name: 'asc' },
+    });
+
+    return restaurants.map(r => ({
+      ...r,
+      availableItemsCount: r._count.menuItems
+    }));
+  }
+
+  async findAllWithBatchInfo(filters: { areaId?: string; search?: string }) {
+    const { areaId, search } = filters;
+    const where: any = { isActive: true };
+    
+    if (areaId) {
+      where.areaId = areaId;
+    }
+    
+    if (search) {
+      where.name = {
+        contains: search,
+        mode: 'insensitive',
+      };
+    }
+
+    const restaurants = await this.prisma.restaurant.findMany({
+      where,
+      include: { 
+        area: true,
+        batches: {
+          where: { 
+            status: 'open', 
+            expiresAt: { gt: new Date() },
+            ...(areaId ? { areaId } : {})
+          },
+          take: 1,
+          orderBy: { createdAt: 'desc' },
+          include: { 
+            _count: { select: { orders: true } }
+          }
+        },
+        _count: {
+          select: { menuItems: { where: { isAvailable: true } } }
+        }
+      },
+      orderBy: { name: 'asc' },
+    });
+
+    return restaurants.map(r => {
+      const batch = r.batches[0];
+      let activeBatch: any = null;
+      if (batch) {
+        const orderCount = batch._count.orders;
+        const baseFee = Number(batch.baseFee);
+        const discountedFee = Number(batch.discountedFee);
+        activeBatch = {
+          id: batch.id,
+          joiningFee: discountedFee,
+          normalFee: baseFee,
+          savings: baseFee - discountedFee,
+          orderCount,
+          minutesLeft: Math.max(0, Math.floor((batch.expiresAt.getTime() - Date.now()) / 60000)),
+        };
+      }
+
+      return {
+        ...r,
+        availableItemsCount: r._count.menuItems,
+        activeBatch
+      };
     });
   }
 
@@ -38,9 +115,33 @@ export class RestaurantsService {
 
   async getMenu(restaurantId: string) {
     await this.findById(restaurantId); // validates existence
-    return this.prisma.menuItem.findMany({
+    const items = await this.prisma.menuItem.findMany({
       where: { restaurantId, isAvailable: true },
-      orderBy: { name: 'asc' },
+      orderBy: [{ category: 'asc' }, { sortOrder: 'asc' }, { name: 'asc' }],
     });
+    return items.map(item => ({ ...item, price: Number(item.price) }));
+  }
+
+  async getMenuWithDeliveryPrice(restaurantId: string, userAreaId: string) {
+    const restaurant = await this.findById(restaurantId);
+    
+    const [menu, deliveryPrice] = await Promise.all([
+      this.prisma.menuItem.findMany({
+        where: { restaurantId },
+        orderBy: [{ category: 'asc' }, { sortOrder: 'asc' }, { name: 'asc' }],
+      }),
+      userAreaId 
+        ? this.deliveryTermsService.getPrice(restaurant.areaId, userAreaId)
+        : Promise.resolve(null)
+    ]);
+
+    return {
+      ...restaurant,
+      menu: menu.map(item => ({ 
+        ...item, 
+        price: Number(item.price),
+      })),
+      deliveryPrice: deliveryPrice !== null ? Number(deliveryPrice) : null
+    };
   }
 }
