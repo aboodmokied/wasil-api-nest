@@ -4,6 +4,8 @@ import { BatchesService } from '../batches/batches.service';
 import { CreateBatchOrderDto, CreateOrderDto } from './dto/create-order.dto';
 import { DeliveryTermsService } from '../delivery-terms/delivery-terms.service';
 import { OrderStatus } from '@prisma/client';
+import { paginate } from '../common/pagination/paginate.util';
+import { PaginationQueryDto } from '../common/pagination/pagination.dto';
 
 @Injectable()
 export class OrdersService {
@@ -143,8 +145,9 @@ export class OrdersService {
     });
   }
 
-  async getMyOrders(userId: string) {
-    const orders = await this.prisma.order.findMany({
+  async getMyOrders(userId: string, paginationQuery: PaginationQueryDto) {
+    const { page, limit } = paginationQuery;
+    const result = await paginate<any>(this.prisma.order, {
       where: { userId },
       orderBy: { createdAt: 'desc' },
       include: {
@@ -160,22 +163,25 @@ export class OrdersService {
           },
         },
       },
-    });
+    }, { page, limit });
 
-    return orders.map((o) => ({
-      ...o,
-      deliveryFeePaid: Number(o.deliveryFeePaid),
-      itemsTotal: o.orderItems.reduce(
-        (sum, i) => sum + Number(i.price) * i.quantity,
-        0,
-      ),
-      total:
-        o.orderItems.reduce(
+    return {
+      ...result,
+      data: result.data.map((o) => ({
+        ...o,
+        deliveryFeePaid: Number(o.deliveryFeePaid),
+        itemsTotal: o.orderItems.reduce(
           (sum, i) => sum + Number(i.price) * i.quantity,
           0,
-        ) + Number(o.deliveryFeePaid),
-      batchOrderCount: o.batch?._count?.orders ?? 0,
-    }));
+        ),
+        total:
+          o.orderItems.reduce(
+            (sum, i) => sum + Number(i.price) * i.quantity,
+            0,
+          ) + Number(o.deliveryFeePaid),
+        batchOrderCount: o.batch?._count?.orders ?? 0,
+      }))
+    };
   }
 
 

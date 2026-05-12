@@ -117,6 +117,22 @@ async function main() {
       update: {},
       create: { id: 'rest-5', name: 'بيت الكبسة', areaId: j1.id },
     }),
+    // Additional Test Restaurants
+    prisma.restaurant.upsert({ where: { id: 'rest-6' }, update: {}, create: { id: 'rest-6', name: 'بيت الفطائر', areaId: r1.id } }),
+    prisma.restaurant.upsert({ where: { id: 'rest-7' }, update: {}, create: { id: 'rest-7', name: 'طعمية بلس', areaId: r2.id } }),
+    prisma.restaurant.upsert({ where: { id: 'rest-8' }, update: {}, create: { id: 'rest-8', name: 'بيتزا هت', areaId: r3.id } }),
+    prisma.restaurant.upsert({ where: { id: 'rest-9' }, update: {}, create: { id: 'rest-9', name: 'برغر كينج', areaId: j1.id } }),
+    prisma.restaurant.upsert({ where: { id: 'rest-10' }, update: {}, create: { id: 'rest-10', name: 'كودو', areaId: j2.id } }),
+    prisma.restaurant.upsert({ where: { id: 'rest-11' }, update: {}, create: { id: 'rest-11', name: 'هرفي', areaId: r1.id } }),
+    prisma.restaurant.upsert({ where: { id: 'rest-12' }, update: {}, create: { id: 'rest-12', name: 'ماكدونالدز', areaId: r2.id } }),
+    prisma.restaurant.upsert({ where: { id: 'rest-13' }, update: {}, create: { id: 'rest-13', name: 'كنتاكي', areaId: r3.id } }),
+    prisma.restaurant.upsert({ where: { id: 'rest-14' }, update: {}, create: { id: 'rest-14', name: 'البيك', areaId: j1.id } }),
+    prisma.restaurant.upsert({ where: { id: 'rest-15' }, update: {}, create: { id: 'rest-15', name: 'صب واي', areaId: j2.id } }),
+    prisma.restaurant.upsert({ where: { id: 'rest-16' }, update: {}, create: { id: 'rest-16', name: 'شاورما جليله', areaId: r1.id } }),
+    prisma.restaurant.upsert({ where: { id: 'rest-17' }, update: {}, create: { id: 'rest-17', name: 'فطيرة الفلافل', areaId: r2.id } }),
+    prisma.restaurant.upsert({ where: { id: 'rest-18' }, update: {}, create: { id: 'rest-18', name: 'بيتزا دومينوز', areaId: r3.id } }),
+    prisma.restaurant.upsert({ where: { id: 'rest-19' }, update: {}, create: { id: 'rest-19', name: 'مذاق ورق عنب', areaId: j1.id } }),
+    prisma.restaurant.upsert({ where: { id: 'rest-20' }, update: {}, create: { id: 'rest-20', name: 'برغرايزر', areaId: j2.id } }),
   ]);
 
   console.log('✅ Created restaurants');

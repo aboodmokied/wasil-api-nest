@@ -2,6 +2,7 @@ import { Controller, Post, Get, Body, UseGuards, Request, Patch, Param, Query, F
 import { AuthGuard } from '@nestjs/passport';
 import { OrdersService } from './orders.service';
 import { CreateBatchOrderDto, CreateOrderDto } from './dto/create-order.dto';
+import { PaginationQueryDto } from '../common/pagination/pagination.dto';
 import { OrderStatus } from '@prisma/client';
 
 @Controller('orders')
@@ -22,8 +23,8 @@ export class OrdersController {
 
   @UseGuards(AuthGuard('jwt'))
   @Get('my')
-  async getMyOrders(@Request() req) {
-    return this.ordersService.getMyOrders(req.user.userId);
+  async getMyOrders(@Request() req, @Query() paginationQuery: PaginationQueryDto) {
+    return this.ordersService.getMyOrders(req.user.userId, paginationQuery);
   }
 
 

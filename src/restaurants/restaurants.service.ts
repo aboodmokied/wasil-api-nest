@@ -1,6 +1,8 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { DeliveryTermsService } from '../delivery-terms/delivery-terms.service';
+import { paginate } from '../common/pagination/paginate.util';
+import { PaginationQueryDto } from '../common/pagination/pagination.dto';
 
 @Injectable()
 export class RestaurantsService {
@@ -9,12 +11,16 @@ export class RestaurantsService {
     private deliveryTermsService: DeliveryTermsService
   ) {}
 
-  async findAll(filters: { areaId?: string; search?: string }) {
-    const { areaId, search } = filters;
+  async findAll(filters: { areaId?: string; cityId?: string; search?: string } & PaginationQueryDto) {
+    const { areaId, cityId, search, page, limit } = filters;
     const where: any = { isActive: true };
     
     if (areaId) {
       where.areaId = areaId;
+    }
+
+    if (cityId) {
+      where.area = { cityId };
     }
     
     if (search) {
@@ -24,7 +30,7 @@ export class RestaurantsService {
       };
     }
 
-    const restaurants = await this.prisma.restaurant.findMany({
+    const result = await paginate<any>(this.prisma.restaurant, {
       where,
       include: { 
         area: true,
@@ -33,20 +39,27 @@ export class RestaurantsService {
         }
       },
       orderBy: { name: 'asc' },
-    });
+    }, { page, limit });
 
-    return restaurants.map(r => ({
-      ...r,
-      availableItemsCount: r._count.menuItems
-    }));
+    return {
+      ...result,
+      data: result.data.map(r => ({
+        ...r,
+        availableItemsCount: r._count.menuItems
+      }))
+    };
   }
 
-  async findAllWithBatchInfo(filters: { areaId?: string; search?: string }) {
-    const { areaId, search } = filters;
+  async findAllWithBatchInfo(filters: { areaId?: string; cityId?: string; search?: string } & PaginationQueryDto) {
+    const { areaId, cityId, search, page, limit } = filters;
     const where: any = { isActive: true };
     
     if (areaId) {
       where.areaId = areaId;
+    }
+
+    if (cityId) {
+      where.area = { cityId };
     }
     
     if (search) {
@@ -56,7 +69,7 @@ export class RestaurantsService {
       };
     }
 
-    const restaurants = await this.prisma.restaurant.findMany({
+    const result = await paginate<any>(this.prisma.restaurant, {
       where,
       include: { 
         area: true,
@@ -77,31 +90,34 @@ export class RestaurantsService {
         }
       },
       orderBy: { name: 'asc' },
-    });
+    }, { page, limit });
 
-    return restaurants.map(r => {
-      const batch = r.batches[0];
-      let activeBatch: any = null;
-      if (batch) {
-        const orderCount = batch._count.orders;
-        const baseFee = Number(batch.baseFee);
-        const discountedFee = Number(batch.discountedFee);
-        activeBatch = {
-          id: batch.id,
-          joiningFee: discountedFee,
-          normalFee: baseFee,
-          savings: baseFee - discountedFee,
-          orderCount,
-          minutesLeft: Math.max(0, Math.floor((batch.expiresAt.getTime() - Date.now()) / 60000)),
+    return {
+      ...result,
+      data: result.data.map(r => {
+        const batch = r.batches[0];
+        let activeBatch: any = null;
+        if (batch) {
+          const orderCount = batch._count.orders;
+          const baseFee = Number(batch.baseFee);
+          const discountedFee = Number(batch.discountedFee);
+          activeBatch = {
+            id: batch.id,
+            joiningFee: discountedFee,
+            normalFee: baseFee,
+            savings: baseFee - discountedFee,
+            orderCount,
+            minutesLeft: Math.max(0, Math.floor((batch.expiresAt.getTime() - Date.now()) / 60000)),
+          };
+        }
+
+        return {
+          ...r,
+          availableItemsCount: r._count.menuItems,
+          activeBatch
         };
-      }
-
-      return {
-        ...r,
-        availableItemsCount: r._count.menuItems,
-        activeBatch
-      };
-    });
+      })
+    };
   }
 
   async findById(id: string) {
@@ -113,13 +129,18 @@ export class RestaurantsService {
     return restaurant;
   }
 
-  async getMenu(restaurantId: string) {
+  async getMenu(restaurantId: string, paginationQuery: PaginationQueryDto) {
     await this.findById(restaurantId); // validates existence
-    const items = await this.prisma.menuItem.findMany({
+    const { page, limit } = paginationQuery;
+    const result = await paginate<any>(this.prisma.menuItem, {
       where: { restaurantId, isAvailable: true },
       orderBy: [{ category: 'asc' }, { sortOrder: 'asc' }, { name: 'asc' }],
-    });
-    return items.map(item => ({ ...item, price: Number(item.price) }));
+    }, { page, limit });
+
+    return {
+      ...result,
+      data: result.data.map(item => ({ ...item, price: Number(item.price) }))
+    };
   }
 
   async getMenuWithDeliveryPrice(restaurantId: string, userAreaId: string) {
