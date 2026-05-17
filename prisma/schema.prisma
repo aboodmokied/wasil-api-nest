@@ -105,10 +105,24 @@ model MenuItem {
   price        Decimal     @db.Decimal(10, 2)
   sortOrder    Int         @default(0) @map("sort_order")
   isAvailable  Boolean     @default(true) @map("is_available")
+  totalSales   Int         @default(0) @map("total_sales")
   orderItems   OrderItem[]
+  weeklySales  MenuItemWeeklySales[]
   createdAt    DateTime    @default(now()) @map("created_at")
 
   @@map("menu_items")
+}
+
+model MenuItemWeeklySales {
+  id         String   @id @default(uuid())
+  menuItemId String   @map("menu_item_id")
+  menuItem   MenuItem @relation(fields: [menuItemId], references: [id])
+  week       Int      // Week number (1-53)
+  year       Int
+  salesCount Int      @default(0) @map("sales_count")
+
+  @@unique([menuItemId, week, year])
+  @@map("menu_item_weekly_sales")
 }
 
 model DeliveryBatch {

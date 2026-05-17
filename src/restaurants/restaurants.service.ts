@@ -165,4 +165,68 @@ export class RestaurantsService {
       deliveryPrice: deliveryPrice !== null ? Number(deliveryPrice) : null
     };
   }
+
+  async getTopSellers(areaId?: string, cityId?: string, limit: number = 10) {
+    const where: any = { 
+      isAvailable: true,
+      totalSales: { gt: 0 }
+    };
+    
+    // if (areaId && areaId !== 'undefined' && areaId !== '') {
+    //   where.restaurant = { areaId };
+    // } else if (cityId && cityId !== 'undefined' && cityId !== '') {
+    //   where.restaurant = { area: { cityId } };
+    // }
+    if (cityId && cityId !== 'undefined' && cityId !== '') {
+      where.restaurant = { area: { cityId } };
+    }
+
+    const items = await this.prisma.menuItem.findMany({
+      where,
+      orderBy: { totalSales: 'desc' },
+      take: limit,
+      include: { restaurant: { select: { name: true, area: true } } },
+    });
+
+    return items.map(item => ({
+      ...item,
+      price: Number(item.price)
+    }));
+  }
+
+  async getWeekItem(cityId?: string) {
+    const { week, year } = this.getWeekNumber(new Date());
+
+    const where: any = { week, year };
+    // if (cityId && cityId !== 'undefined' && cityId !== '') {
+    //   where.menuItem = { restaurant: { area: { cityId } } };
+    // }
+
+    const weeklySale = await this.prisma.menuItemWeeklySales.findFirst({
+      where,
+      orderBy: { salesCount: 'desc' },
+      include: { 
+        menuItem: { 
+          include: { restaurant: { select: { name: true, area: true } } } 
+        } 
+      },
+    });
+
+    if (!weeklySale) return null;
+
+    return {
+      ...weeklySale.menuItem,
+      price: Number(weeklySale.menuItem.price),
+      weeklySalesCount: weeklySale.salesCount
+    };
+  }
+
+  private getWeekNumber(date: Date): { week: number; year: number } {
+    const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+    const dayNum = d.getUTCDay() || 7;
+    d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+    const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+    const weekNo = Math.ceil((((d.getTime() - yearStart.getTime()) / 86400000) + 1) / 7);
+    return { week: weekNo, year: d.getUTCFullYear() };
+  }
 }

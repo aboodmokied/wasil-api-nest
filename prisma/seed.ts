@@ -158,9 +158,45 @@ async function main() {
     { id: 'item-23', restaurantId: 'rest-2', name: 'أصابع موزاريلا', price: 15, category: 'جانبي', sortOrder: 2 },
 
     // Others
-    { id: 'item-5', restaurantId: 'rest-3', name: 'مندي دجاج', price: 45, category: 'أطباق رئيسية', sortOrder: 1 },
-    { id: 'item-6', restaurantId: 'rest-4', name: 'بيتزا مارغريتا', price: 35, category: 'بيتزا', sortOrder: 1 },
-    { id: 'item-7', restaurantId: 'rest-5', name: 'كبسة دجاج', price: 40, category: 'أطباق رئيسية', sortOrder: 1 },
+    { id: 'item-5', restaurantId: 'rest-3', name: 'مندي دجاج', price: 45, category: 'أطباق رئيسية', sortOrder: 1, totalSales: 150 },
+    { id: 'item-6', restaurantId: 'rest-4', name: 'بيتزا مارغريتا', price: 35, category: 'بيتزا', sortOrder: 1, totalSales: 95 },
+    { id: 'item-7', restaurantId: 'rest-5', name: 'كبسة دجاج', price: 40, category: 'أطباق رئيسية', sortOrder: 1, totalSales: 210 },
+    
+    // Additional items for rest-6 to rest-20
+    { id: 'item-106', restaurantId: 'rest-6', name: 'فطيرة زعتر', price: 10, category: 'فطائر', sortOrder: 1, totalSales: 300 },
+    { id: 'item-107', restaurantId: 'rest-6', name: 'فطيرة جبن', price: 12, category: 'فطائر', sortOrder: 2, totalSales: 250 },
+    
+    { id: 'item-108', restaurantId: 'rest-7', name: 'ساندوتش فلافل', price: 5, category: 'ساندوتشات', sortOrder: 1, totalSales: 500 },
+    { id: 'item-109', restaurantId: 'rest-7', name: 'صحن حمص', price: 15, category: 'مقبلات', sortOrder: 2, totalSales: 120 },
+    
+    { id: 'item-110', restaurantId: 'rest-8', name: 'بيتزا خضار (وسط)', price: 40, category: 'بيتزا', sortOrder: 1, totalSales: 80 },
+    { id: 'item-111', restaurantId: 'rest-8', name: 'خبز بالثوم', price: 12, category: 'مقبلات', sortOrder: 2, totalSales: 150 },
+    
+    { id: 'item-112', restaurantId: 'rest-9', name: 'وجبة وابر', price: 28, category: 'وجبات', sortOrder: 1, totalSales: 210 },
+    { id: 'item-113', restaurantId: 'rest-9', name: 'بطاطس مقلية (كبير)', price: 10, category: 'جانبي', sortOrder: 2, totalSales: 340 },
+    
+    { id: 'item-114', restaurantId: 'rest-10', name: 'ساندوتش دجاج مشوي', price: 22, category: 'ساندوتشات', sortOrder: 1, totalSales: 180 },
+    
+    { id: 'item-115', restaurantId: 'rest-11', name: 'وجبة سوبر ستار', price: 25, category: 'وجبات', sortOrder: 1, totalSales: 190 },
+    
+    { id: 'item-116', restaurantId: 'rest-12', name: 'وجبة بيج ماك', price: 24, category: 'وجبات', sortOrder: 1, totalSales: 400 },
+    
+    { id: 'item-117', restaurantId: 'rest-13', name: 'وجبة زنجر', price: 26, category: 'وجبات', sortOrder: 1, totalSales: 320 },
+    
+    { id: 'item-118', restaurantId: 'rest-14', name: 'وجبة مسحب دجاج', price: 18, category: 'وجبات', sortOrder: 1, totalSales: 999 },
+    { id: 'item-119', restaurantId: 'rest-14', name: 'وجبة بروستد', price: 19, category: 'وجبات', sortOrder: 2, totalSales: 850 },
+    
+    { id: 'item-120', restaurantId: 'rest-15', name: 'ساندوتش تونا (6 انش)', price: 20, category: 'ساندوتشات', sortOrder: 1, totalSales: 150 },
+    
+    { id: 'item-121', restaurantId: 'rest-16', name: 'شاورما عربي', price: 22, category: 'وجبات', sortOrder: 1, totalSales: 280 },
+    
+    { id: 'item-122', restaurantId: 'rest-17', name: 'فطيرة فلافل بالبيض', price: 8, category: 'فطائر', sortOrder: 1, totalSales: 110 },
+    
+    { id: 'item-123', restaurantId: 'rest-18', name: 'بيتزا دجاج رانش', price: 45, category: 'بيتزا', sortOrder: 1, totalSales: 170 },
+    
+    { id: 'item-124', restaurantId: 'rest-19', name: 'ورق عنب (10 قطع)', price: 20, category: 'مقبلات', sortOrder: 1, totalSales: 300 },
+    
+    { id: 'item-125', restaurantId: 'rest-20', name: 'برغر لحم طازج', price: 25, category: 'برغر', sortOrder: 1, totalSales: 220 },
   ];
 
   for (const item of menuItems) {
@@ -170,12 +206,42 @@ async function main() {
         category: item.category,
         sortOrder: item.sortOrder,
         price: item.price,
+        totalSales: (item as any).totalSales || 0,
       },
-      create: { ...item, isAvailable: true },
+      create: { 
+        ...item, 
+        isAvailable: true,
+        totalSales: (item as any).totalSales || 0,
+      },
     });
   }
 
   console.log('✅ Created menu items');
+
+  // ── Weekly Sales ──────────────────────────────────────────────────
+  const { week, year } = getWeekNumber(new Date());
+  
+  const weeklySalesData = [
+    { menuItemId: 'item-1', week, year, salesCount: 45 }, // #1 this week
+    { menuItemId: 'item-3', week, year, salesCount: 32 },
+    { menuItemId: 'item-5', week, year, salesCount: 28 },
+  ];
+
+  for (const ws of weeklySalesData) {
+    await prisma.menuItemWeeklySales.upsert({
+      where: {
+        menuItemId_week_year: {
+          menuItemId: ws.menuItemId,
+          week: ws.week,
+          year: ws.year,
+        },
+      },
+      update: { salesCount: ws.salesCount },
+      create: ws,
+    });
+  }
+
+  console.log('✅ Created weekly sales records');
 
   // ── Users ──────────────────────────────────────────────────────────
   await prisma.user.upsert({
@@ -250,3 +316,12 @@ main()
     process.exit(1);
   })
   .finally(() => prisma.$disconnect());
+
+function getWeekNumber(date: Date): { week: number; year: number } {
+  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  const dayNum = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  const weekNo = Math.ceil((((d.getTime() - yearStart.getTime()) / 86400000) + 1) / 7);
+  return { week: weekNo, year: d.getUTCFullYear() };
+}

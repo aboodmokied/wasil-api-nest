@@ -21,6 +21,20 @@ export class RestaurantsController {
     return this.restaurantsService.findAll(filters);
   }
 
+  @Get('items/top-sellers')
+  async getTopSellers(
+    @Query('limit') limit?: number,
+    @Query('area_id') areaId?: string,
+    @Query('city_id') cityId?: string
+  ) {
+    return this.restaurantsService.getTopSellers(areaId, cityId, limit ? Number(limit) : 10);
+  }
+
+  @Get('items/week-item')
+  async getWeekItem(@Query('city_id') cityId?: string) {
+    return this.restaurantsService.getWeekItem(cityId);
+  }
+
   @Get(':id')
   async findOne(@Param('id') id: string) {
     return this.restaurantsService.findById(id);

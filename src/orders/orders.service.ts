@@ -187,6 +187,18 @@ export class OrdersService {
 
 
 async updateOrderStatus(orderId: string, status: OrderStatus) {
+  if (status === 'confirmed') {
+    const order = await this.prisma.order.findUnique({
+      where: { id: orderId },
+    });
+    // If it was already confirmed, don't increment again
+    if (order?.status === 'confirmed') {
+       return this.prisma.order.update({ where: { id: orderId }, data: { status } });
+    }
+    // Reuse verifyPayment logic or similar (simplified here for brevity, or we could refactor)
+    return this.verifyPayment(orderId, 'system'); // Note: verifyPayment now handles the transaction
+  }
+
   return this.prisma.order.update({
     where: { id: orderId },
     data: { status },
@@ -209,16 +221,59 @@ async verifyPayment(orderId: string, adminId: string) {
     );
   }
 
-  return this.prisma.order.update({
-    where: { id: orderId },
-    data: {
-      status: 'confirmed',
-    },
-    include: {
-      orderItems: { include: { menuItem: true } },
-      user: { select: { id: true, name: true, phone: true } },
-    },
+  return this.prisma.$transaction(async (tx) => {
+    // Update order status
+    const updatedOrder = await tx.order.update({
+      where: { id: orderId },
+      data: {
+        status: 'confirmed',
+      },
+      include: {
+        orderItems: true,
+        user: { select: { id: true, name: true, phone: true } },
+      },
+    });
+
+    // Increment sales counters
+    const { week, year } = this.getWeekNumber(new Date());
+
+    for (const item of updatedOrder.orderItems) {
+      // 1. Increment total sales
+      await tx.menuItem.update({
+        where: { id: item.menuItemId },
+        data: { totalSales: { increment: item.quantity } },
+      });
+
+      // 2. Increment weekly sales (upsert)
+      await tx.menuItemWeeklySales.upsert({
+        where: {
+          menuItemId_week_year: {
+            menuItemId: item.menuItemId,
+            week,
+            year,
+          },
+        },
+        update: { salesCount: { increment: item.quantity } },
+        create: {
+          menuItemId: item.menuItemId,
+          week,
+          year,
+          salesCount: item.quantity,
+        },
+      });
+    }
+
+    return updatedOrder;
   });
+}
+
+private getWeekNumber(date: Date): { week: number; year: number } {
+  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  const dayNum = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  const weekNo = Math.ceil((((d.getTime() - yearStart.getTime()) / 86400000) + 1) / 7);
+  return { week: weekNo, year: d.getUTCFullYear() };
 }
 
 async getFinancialReport(from: Date, to: Date) {
