@@ -184,6 +184,52 @@ export class OrdersService {
     };
   }
 
+  async getAllOrders(status?: OrderStatus, paginationQuery?: PaginationQueryDto) {
+    const page = paginationQuery?.page ?? 1;
+    const limit = paginationQuery?.limit ?? 100;
+    const where: any = {};
+    if (status) {
+      where.status = status;
+    }
+
+    const result = await paginate<any>(this.prisma.order, {
+      where,
+      orderBy: { createdAt: 'desc' },
+      include: {
+        user: { select: { id: true, name: true, phone: true } },
+        restaurant: true,
+        batch: {
+          include: { _count: { select: { orders: true } } },
+        },
+        orderItems: {
+          include: {
+            menuItem: {
+              include: { restaurant: true },
+            },
+          },
+        },
+      },
+    }, { page, limit });
+
+    return {
+      ...result,
+      data: result.data.map((o) => ({
+        ...o,
+        deliveryFeePaid: Number(o.deliveryFeePaid),
+        itemsTotal: o.orderItems.reduce(
+          (sum, i) => sum + Number(i.price) * i.quantity,
+          0,
+        ),
+        total:
+          o.orderItems.reduce(
+            (sum, i) => sum + Number(i.price) * i.quantity,
+            0,
+          ) + Number(o.deliveryFeePaid),
+        batchOrderCount: o.batch?._count?.orders ?? 0,
+      }))
+    };
+  }
+
 
 
 async updateOrderStatus(orderId: string, status: OrderStatus) {

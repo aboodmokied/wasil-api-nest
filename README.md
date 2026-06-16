@@ -1,98 +1,132 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# Wasil API 🚀
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+[![NestJS](https://img.shields.io/badge/framework-NestJS-E0234E?style=flat&logo=nestjs)](https://nestjs.com/)
+[![Prisma ORM](https://img.shields.io/badge/ORM-Prisma-2D3748?style=flat&logo=prisma)](https://www.prisma.io/)
+[![PostgreSQL](https://img.shields.io/badge/database-PostgreSQL-4169E1?style=flat&logo=postgresql)](https://www.postgresql.org/)
+[![TypeScript](https://img.shields.io/badge/language-TypeScript-3178C6?style=flat&logo=typescript)](https://www.typescriptlang.org/)
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+Wasil API is a high-performance backend system designed for a smart, batch-based delivery and food ordering platform. Built on top of **NestJS**, it leverages **Prisma ORM** and **PostgreSQL** to handle dynamic delivery batch calculations, real-time status updates, restaurant menu hierarchies, and secure user management.
 
-## Description
+---
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+## ✨ Key Features
 
-## Project setup
+- 📦 **Smart Delivery Batching (`DeliveryBatch`):** Dynamically group orders going to the same area to lower delivery fees for customers. Contains flexible variables like `baseFee`, `discountedFee`, and custom expiration times.
+- 🍔 **Restaurant & Menu Management:** Detailed models to structure `Restaurant` listings and hierarchy-based `MenuItem` profiles with weekly sales metrics.
+- 💳 **Advanced Ordering Pipeline:** Handle order creation, order tracking (`OrderStatus`), itemized order quantities (`OrderItem`), and automatic calculations of final delivery fees.
+- 🗺️ **Geographical Structure:** Structured `City` and `Area` relationships, as well as a direct pricing matrix (`DeliveryRate`) to calculate delivery costs from one area to another.
+- 👤 **Role-Based Authentication:** Dynamic user roles (`customer`, `driver`, `admin`) with support for guest profiles, device registrations, and verification states.
 
-```bash
-$ npm install
-```
+---
 
-## Compile and run the project
+## 🛠️ Tech Stack
+
+- **Framework:** [NestJS](https://nestjs.com/)
+- **Language:** [TypeScript](https://www.typescriptlang.org/)
+- **Database ORM:** [Prisma](https://www.prisma.io/)
+- **Database Engine:** PostgreSQL
+- **Security & Auth:** Passport JWT & custom auth guards
+
+---
+
+## 📂 Project Structure
 
 ```bash
-# development
-$ npm run start
-
-# watch mode
-$ npm run start:dev
-
-# production mode
-$ npm run start:prod
+src/
+├── areas/            # City and Area management
+├── auth/             # Passport-JWT configuration & logic
+├── batches/          # Smart delivery batching operations
+├── common/           # Decorators, filters, interceptors, and utilities
+├── dashboard/        # Admin and analytics endpoints
+├── delivery-terms/   # Business logic for delivery pricing and rules
+├── middleware/       # Custom request processing middlewares
+├── orders/           # Ordering lifecycle, items, and status changes
+├── otp/              # Phone verification and OTP systems
+├── prisma/           # Database module connection wrapping
+├── restaurants/      # Restaurant profiles and menu structures
+└── users/            # Customer, driver, and admin profiles
 ```
 
-## Run tests
+---
+
+## 💾 Database Schema Summary
+
+The database uses PostgreSQL with the following core entities:
+
+| Model Name | Description |
+| :--- | :--- |
+| **`User`** | System users representing customers, drivers, or admins, supporting device tracking and verification. |
+| **`Restaurant`** | Food provider profiles associated with local areas. |
+| **`MenuItem`** | Dishes or items offered by restaurants, complete with pricing, sales counts, and availability. |
+| **`DeliveryBatch`**| Active delivery groupings that optimize delivery routes and lower shipping fees. |
+| **`Order`** | Main checkout record capturing order position, paid delivery fees, and order status. |
+| **`OrderItem`** | Junction table mapping orders to menu items with explicit quantity and snapshot pricing. |
+| **`DeliveryRate`** | Price matrix mapping delivery costs between two custom areas (`fromAreaId` -> `toAreaId`). |
+
+---
+
+## 🚀 Getting Started
+
+### Prerequisites
+
+Ensure you have **Node.js** (v18+) and **npm** installed on your system.
+
+### 1. Installation
+
+Clone the repository and install the dependencies:
 
 ```bash
-# unit tests
-$ npm run test
-
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+cd wasil-api
+npm install
 ```
 
-## Deployment
+### 2. Environment Configuration
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+Create a `.env` file in the root directory:
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+```env
+DATABASE_URL="postgresql://admin:secret@localhost:5432/wasil"
+JWT_SECRET="your-secure-jwt-key"
+```
+
+### 3. Database Migration & Seeding
+
+Sync your database schema with Prisma and seed initial data:
 
 ```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+# Apply Prisma migrations
+npx prisma migrate dev
+
+# Generate Prisma Client
+npx prisma generate
+
+# (Optional) Seed the database
+npx prisma db seed
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+### 4. Running the Application
 
-## Resources
+```bash
+# Development mode
+npm run start:dev
 
-Check out a few resources that may come in handy when working with NestJS:
+# Production mode build & start
+npm run build
+npm run start:prod
+```
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+### 5. Running Tests
 
-## Support
+```bash
+# Run all unit tests
+npm run test
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+# Run e2e tests
+npm run test:e2e
+```
 
-## Stay in touch
+---
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+## 📄 License
 
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+This project is proprietary and confidential. All rights reserved.

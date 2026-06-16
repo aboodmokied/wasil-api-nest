@@ -27,6 +27,19 @@ export class OrdersController {
     return this.ordersService.getMyOrders(req.user.userId, paginationQuery);
   }
 
+  @UseGuards(AuthGuard('jwt'))
+  @Get()
+  async getAll(
+    @Request() req,
+    @Query('status') status?: OrderStatus,
+    @Query() paginationQuery?: PaginationQueryDto
+  ) {
+    if (req.user.role !== 'admin') {
+      throw new ForbiddenException('Only admins can view all orders');
+    }
+    return this.ordersService.getAllOrders(status, paginationQuery);
+  }
+
 
 
 

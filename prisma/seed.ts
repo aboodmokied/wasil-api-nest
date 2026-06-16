@@ -245,6 +245,21 @@ async function main() {
 
   // ── Users ──────────────────────────────────────────────────────────
   await prisma.user.upsert({
+    where: { id: 'admin-1-id' },
+    update: {},
+    create: {
+      id: 'admin-1-id',
+      name: 'المدير العام',
+      phone: '0555555555',
+      address: 'المكتب الرئيسي',
+      areaId: r1.id,
+      isGuest: false,
+      role: 'admin',
+      isVerified: true,
+    },
+  });
+
+  await prisma.user.upsert({
     where: { id: 'user-1-id' },
     update: {},
     create: {
@@ -255,6 +270,83 @@ async function main() {
       areaId: r1.id,
       isGuest: false,
       role: 'customer',
+      isVerified: true,
+    },
+  });
+
+  await prisma.user.upsert({
+    where: { id: 'user-2-id' },
+    update: {},
+    create: {
+      id: 'user-2-id',
+      name: 'سارة عبد الرحمن',
+      phone: '0502345678',
+      address: 'حي الملك فهد، طريق الملك عبد العزيز',
+      areaId: r1.id,
+      isGuest: false,
+      role: 'customer',
+      isVerified: true,
+    },
+  });
+
+  await prisma.user.upsert({
+    where: { id: 'user-3-id' },
+    update: {},
+    create: {
+      id: 'user-3-id',
+      name: 'محمد الدوسري',
+      phone: '0503456789',
+      address: 'حي المروج، شارع العليا',
+      areaId: r2.id,
+      isGuest: false,
+      role: 'customer',
+      isVerified: true,
+    },
+  });
+
+  // Drivers
+  await prisma.user.upsert({
+    where: { id: 'driver-1-id' },
+    update: {},
+    create: {
+      id: 'driver-1-id',
+      name: 'خالد الحربي',
+      phone: '0591112223',
+      address: 'شمال الرياض',
+      areaId: r1.id,
+      isGuest: false,
+      role: 'driver',
+      isVerified: true,
+    },
+  });
+
+  await prisma.user.upsert({
+    where: { id: 'driver-2-id' },
+    update: {},
+    create: {
+      id: 'driver-2-id',
+      name: 'عبدالرحمن العتيبي',
+      phone: '0594445556',
+      address: 'جنوب الرياض',
+      areaId: r2.id,
+      isGuest: false,
+      role: 'driver',
+      isVerified: true,
+    },
+  });
+
+  await prisma.user.upsert({
+    where: { id: 'driver-3-id' },
+    update: {},
+    create: {
+      id: 'driver-3-id',
+      name: 'سلطان القحطاني',
+      phone: '0597778889',
+      address: 'شرق الرياض',
+      areaId: r3.id,
+      isGuest: false,
+      role: 'driver',
+      isVerified: true,
     },
   });
 
@@ -269,13 +361,13 @@ async function main() {
     },
   });
 
-  console.log('✅ Created dummy users');
+  console.log('✅ Created dummy users (customers, admins, drivers)');
 
   // ── Delivery Batches ────────────────────────────────────────────────
   const now = new Date();
   const expireIn30Mins = new Date(now.getTime() + 30 * 60000);
   
-  await prisma.deliveryBatch.upsert({
+  const batch1 = await prisma.deliveryBatch.upsert({
     where: { id: 'batch-1' },
     update: { expiresAt: expireIn30Mins },
     create: {
@@ -290,7 +382,7 @@ async function main() {
     },
   });
 
-  await prisma.deliveryBatch.upsert({
+  const batch2 = await prisma.deliveryBatch.upsert({
     where: { id: 'batch-2' },
     update: { expiresAt: expireIn30Mins },
     create: {
@@ -305,8 +397,136 @@ async function main() {
     },
   });
 
+  const batch3 = await prisma.deliveryBatch.upsert({
+    where: { id: 'batch-3' },
+    update: { expiresAt: expireIn30Mins },
+    create: {
+      id: 'batch-3',
+      restaurantId: 'rest-1',
+      areaId: r1.id,
+      status: 'assigned',
+      baseFee: 15,
+      discountedFee: 5,
+      maxDiscountOrders: 5,
+      expiresAt: new Date(now.getTime() - 10 * 60000), // expired / dispatched
+    },
+  });
+
   console.log('✅ Created dummy delivery batches');
 
+  // ── Orders ──────────────────────────────────────────────────────────
+  // We need to seed some orders with different statuses and creation dates
+  
+  // Order 1: Pending payment
+  await prisma.order.upsert({
+    where: { id: 'order-1-id' },
+    update: {},
+    create: {
+      id: 'order-1-id',
+      userId: 'user-1-id',
+      restaurantId: 'rest-1',
+      areaId: r1.id,
+      orderPosition: 1,
+      deliveryFeePaid: 15.00,
+      status: 'pending_payment',
+      createdAt: new Date(now.getTime() - 2 * 3600000), // 2 hours ago
+      orderItems: {
+        create: [
+          { menuItemId: 'item-1', quantity: 2, price: 7.00 }, // شاورما دجاج
+          { menuItemId: 'item-4', quantity: 1, price: 8.00 }, // بطاطس
+        ]
+      }
+    }
+  });
+
+  // Order 2: Confirmed (Awaiting batch/dispatch)
+  await prisma.order.upsert({
+    where: { id: 'order-2-id' },
+    update: {},
+    create: {
+      id: 'order-2-id',
+      userId: 'user-2-id',
+      restaurantId: 'rest-1',
+      areaId: r1.id,
+      orderPosition: 2,
+      deliveryFeePaid: 5.00,
+      batchId: 'batch-1',
+      status: 'confirmed',
+      createdAt: new Date(now.getTime() - 1.5 * 3600000), // 1.5 hours ago
+      orderItems: {
+        create: [
+          { menuItemId: 'item-10', quantity: 1, price: 22.00 }, // وجبة شاورما عربي
+          { menuItemId: 'item-14', quantity: 2, price: 5.00 }, // بيبسي
+        ]
+      }
+    }
+  });
+
+  // Order 3: Out for delivery (Assigned to batch-3)
+  await prisma.order.upsert({
+    where: { id: 'order-3-id' },
+    update: {},
+    create: {
+      id: 'order-3-id',
+      userId: 'user-1-id',
+      restaurantId: 'rest-1',
+      areaId: r1.id,
+      orderPosition: 1,
+      deliveryFeePaid: 5.00,
+      batchId: 'batch-3',
+      status: 'out_for_delivery',
+      createdAt: new Date(now.getTime() - 3 * 3600000), // 3 hours ago
+      orderItems: {
+        create: [
+          { menuItemId: 'item-2', quantity: 3, price: 9.00 }, // شاورما لحم
+        ]
+      }
+    }
+  });
+
+  // Order 4: Delivered
+  await prisma.order.upsert({
+    where: { id: 'order-4-id' },
+    update: {},
+    create: {
+      id: 'order-4-id',
+      userId: 'user-3-id',
+      restaurantId: 'rest-3',
+      areaId: r2.id,
+      orderPosition: 1,
+      deliveryFeePaid: 15.00,
+      status: 'delivered',
+      createdAt: new Date(now.getTime() - 24 * 3600000), // 24 hours ago
+      orderItems: {
+        create: [
+          { menuItemId: 'item-5', quantity: 1, price: 45.00 }, // مندي دجاج
+        ]
+      }
+    }
+  });
+
+  // Order 5: Delivered (Older)
+  await prisma.order.upsert({
+    where: { id: 'order-5-id' },
+    update: {},
+    create: {
+      id: 'order-5-id',
+      userId: 'user-2-id',
+      restaurantId: 'rest-2',
+      areaId: r1.id,
+      orderPosition: 1,
+      deliveryFeePaid: 15.00,
+      status: 'delivered',
+      createdAt: new Date(now.getTime() - 48 * 3600000), // 48 hours ago
+      orderItems: {
+        create: [
+          { menuItemId: 'item-3', quantity: 2, price: 25.00 }, // برغر كلاسيك
+        ]
+      }
+    }
+  });
+
+  console.log('✅ Seeded dummy orders');
   console.log('🎉 Seed complete!');
 }
 
@@ -325,3 +545,4 @@ function getWeekNumber(date: Date): { week: number; year: number } {
   const weekNo = Math.ceil((((d.getTime() - yearStart.getTime()) / 86400000) + 1) / 7);
   return { week: weekNo, year: d.getUTCFullYear() };
 }
+

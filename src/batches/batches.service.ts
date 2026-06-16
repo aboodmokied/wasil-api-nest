@@ -203,6 +203,36 @@ export class BatchesService {
     });
   }
 
+  async completeBatchDelivery(batchId: string) {
+    const batch = await this.prisma.deliveryBatch.findUnique({
+      where: { id: batchId },
+    });
+
+    if (!batch) throw new NotFoundException('Batch not found');
+    if (batch.status !== 'assigned') {
+      throw new BadRequestException(`Batch status is already: ${batch.status}`);
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      const updated = await tx.deliveryBatch.update({
+        where: { id: batchId },
+        data: { status: 'delivered' },
+        include: {
+          _count: { select: { orders: true } },
+          restaurant: true,
+          area: true,
+        },
+      });
+
+      await tx.order.updateMany({
+        where: { batchId, status: 'out_for_delivery' },
+        data: { status: 'delivered' },
+      });
+
+      return updated;
+    });
+  }
+
   // ── Admin: get all batches with optional status filter ────────────────────
   async getAllBatches(status?: 'open' | 'assigned' | 'delivered') {
     const batches = await this.prisma.deliveryBatch.findMany({

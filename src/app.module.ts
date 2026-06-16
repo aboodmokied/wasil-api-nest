@@ -12,6 +12,7 @@ import { RestaurantsModule } from './restaurants/restaurants.module';
 import { BatchesModule } from './batches/batches.module';
 import { OrdersModule } from './orders/orders.module';
 import { DeliveryTermsModule } from './delivery-terms/delivery-terms.module';
+import { DashboardModule } from './dashboard/dashboard.module';
 
 @Module({
   imports: [
@@ -25,6 +26,7 @@ import { DeliveryTermsModule } from './delivery-terms/delivery-terms.module';
     BatchesModule,
     OrdersModule,
     DeliveryTermsModule,
+    DashboardModule,
   ],
   controllers: [AppController],
   providers: [AppService],
